@@ -1,0 +1,22 @@
+# res_i	res_j	dist_a	note
+A33	C87	13.5	the pairing measurement; justifies the A/C crop
+A33	B87	45.2	chain B is not part of this groove
+C86	C87	3.8	86-group core
+C87	C88	3.7	86-group core
+C86	C88	5.1	86-group core
+C85	C86	3.9	.
+C85	C87	6.1	.
+C85	C88	4.8	.
+C86	C92	15.0	.
+C87	C92	13.3	.
+C88	C92	11.8	.
+A67	A110	8.3	set A, 4G3Y-supported pairing
+A67	B112	19.5	set A
+A110	B112	20.1	set A
+A67	A112	5.1	set A, closest pairing
+A67	C79	22.1	set A to 3WD5-supported neighbour
+A67	C92	24.5	set A
+A110	C79	28.7	set A
+A110	C92	31.8	set A
+A141	A88	30.6	set A to set B, closest of every pairing
+A33	C85-88	8.0	patch bound (E-10): A33 is the only residue on any neighbouring protomer within 8 A of the C85-88 patch; nothing within 5 A. An upper bound, not a pairwise distance

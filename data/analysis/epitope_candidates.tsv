@@ -1,0 +1,5 @@
+# set	residues	max_span_a	n_footprint	n_conserved	min_exposure	status	note
+set_B_receptor	A33,C86,C87,C88	13.5	4	4	68	selected	the only compact set satisfying all four constraints
+set_A_antibody	A67,A110,B112	20.1	0	3	24	rejected	none of the three appears in the TNFR2 footprint
+set_combined	A67,A110,C87,C88	55.0	2	4	24	rejected	30-55 A across every pairing; no 55-85 aa binder spans it
+set_32_group	C143,C144,C145,C146	.	4	4	11	available	conserved and in-footprint, but carries the coordinate conflict and the validation flags; the side a pH switch would need

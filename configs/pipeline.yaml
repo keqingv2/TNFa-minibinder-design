@@ -1,0 +1,232 @@
+# Mature PDB numbering. Add 76 for UniProt P01375.
+
+competition:
+  challenge: "TNF-alpha (Challenge 2), minibinder category"
+  platform: "Proteinbase (Anthropic x Adaptyv)"
+  max_designs: 20
+  rules: >
+    de novo only; 10-250 aa per chain; human review of final designs
+    required; novelty checked after upload.
+  # The upload schema calls minibinders single_chain.
+  molecule_class: single_chain
+
+target:
+  structure: 1TNF
+  chains_used: [A, C]              # These chains share one groove.
+  modelled_range: [6, 157]         # Residues 1–5 lack coordinates.
+  residues_per_chain: 152
+  crop_atoms: 2368
+  crop_residues: 304
+  numbering_offset_uniprot: 76
+  why_this_structure: "higher resolution than 3ALQ (2.6 vs 3.0 A), and apo"
+  why_two_chains:
+    a33_to_c87_ca_a: 13.5
+    a33_to_b87_ca_a: 45.2
+    note: "A pairs with C at this groove; B is not part of it"
+  known_issue:
+    position: 143
+    coordinates: LEU
+    consensus: ASP                 # UniProt P01375, 3WD5, 4G3Y and 2TNF
+    resolution: "accepted, not patched -- 143 is on the opposite face from the hotspots"
+    verifier_rule: "derive from coordinates, then apply 143 -> ASP"
+
+hotspots:
+  residues: [A33, C86, C87, C88]
+  criteria_all_required:
+    - "present in the TNFR2 footprint (3ALQ)"
+    - "identical in mouse TNF-alpha"
+    - "solvent-exposed in the free trimer"
+    - "mutually reachable by one 55-85 aa binder"
+  pairwise_ca_a:
+    A33_C87: 13.5
+    C86_C87: 3.8
+    C86_C88: 5.1
+    C87_C88: 3.7
+  exposure_percent: {A33: 97, C86: 76, C87: 92, C88: 68}
+  # A33 is the only neighbouring residue within 8 Å of C85–88.
+  a33_note: "the only bridge to a neighbouring protomer; the weakest link in the set"
+  excluded:
+    T89:  "Thr -> Glu in mouse; one residue from Q88"
+    A84:  "buried (3-16% exposed)"
+    D140: "Asp -> Lys in mouse (charge reversal); in both antibody footprints"
+    H73:  "mouse deletion at 73 plus substitutions at 71-72; not comparable"
+    Y141: "~13% exposed in the free trimer despite being an antibody contact"
+    D143: "coordinate identity conflict; also carries clash and angle flags"
+
+epitope_evidence:
+  primary_source: 3ALQ             # TNF–TNFR2 complex
+  tnfr2_group_32: [20, 21, 23, 31, 32, 33, 113, 115, 143, 144, 145, 146, 149]
+  tnfr2_group_86: [71, 73, 75, 77, 85, 86, 87, 88, 89, 90, 91, 92, 97, 128]
+  antibody_proxy_superseded: [3WD5, 4G3Y]
+  unresolved: >
+    positions 90 and 128 print as PRO in the recorded 3ALQ contact listing
+    while the UniProt reference has LYS at both. Every other position in both
+    groups agrees across sources. Not resolved here; it does not touch any of
+    the four chosen hotspots.
+  open_question: >
+    which receptor the challenge intends. The epitope here is TNFR2-derived,
+    and the 3ALQ authors note differences between the TNFR1 and TNFR2
+    ligand-binding interfaces.
+
+conservation:
+  mouse_structure: 2TNF
+  # Counts from structural superposition.
+  aligned_positions: 148
+  identical_positions: 119
+  superposition_rmsd_a: 0.802
+  challenge_stated_identity: "~79%"
+  mouse_deletion: 73
+  limitation: >
+    identity at four positions does not make the surface conserved. The two
+    structures superpose at 0.802 A with roughly a quarter of atoms rejected
+    as outliers, and divergence concentrates in flexible regions -- which is
+    where epitopes often sit.
+
+generation:
+  generator: "RFdiffusion, Complex_base_ckpt"
+  # Reference only. stages.build_contig builds the actual contig.
+  contig_form: "[A6-157/0 C6-157/0 55-85]"
+  binder_length_aa: [55, 85]
+  noise_scale_ca: 0.0
+  noise_scale_frame: 0.0
+  deterministic: true
+  # RFdiffusion reassigns chain IDs in contig order.
+  identify_binder_by: residue_count
+  runs:
+    run1:
+      backbones: 10
+      sequences: 40
+      guiding_potentials: []
+      mpnn_temperature: 0.1
+      platform: "Colab (L4)"
+      purpose: "unguided baseline"
+    run2:
+      backbones: 10
+      sequences: 40
+      # The default 15 Å floor exceeds the expected radius of gyration.
+      guiding_potentials:
+        - {type: binder_ROG, weight: 3, min_dist: 10}
+        - {type: binder_ncontacts, weight: 1}
+      guide_scale: 2
+      guide_decay: quadratic
+      mpnn_temperature: 0.1
+      platform: "Kaggle T4"
+      purpose: "high potential dose"
+    run3:
+      backbones: 20
+      sequences: 80
+      guiding_potentials:
+        - {type: binder_ROG, weight: 1.5, min_dist: 10}
+        - {type: binder_ncontacts, weight: 1}
+      guide_scale: 1
+      guide_decay: quadratic
+      mpnn_temperature: 0.2
+      platform: "Kaggle T4"
+      purpose: "reduced dose, raised sampling temperature"
+      confounded_variables: [guide_dose, mpnn_temperature]
+
+sequence_design:
+  engine: proteinmpnn
+  seqs_per_backbone: 4
+  omit_aa: "C"
+
+verification:
+  bulk_filter: >
+    AlphaFold2-multimer, model_1_multimer_v3, 3 recycles, initial_guess from
+    the diffused pose.
+  mouse_check: >
+    co-fold against 2TNF. A ranking factor, not a gate: current predictors
+    discriminate binders weakly, so gating on it discards real designs.
+  deviation_from_protocol: >
+    the protocol names AF3 as primary. AF3 weights required a registration
+    step with no guaranteed turnaround, and the free server had no API and a
+    daily job cap, so it could not filter a pool.
+
+filters:
+  # Keep in sync with filters.PRESPECIFIED_BAR.
+  prespecified_bar:
+    i_pae_max: 10.0
+    plddt_min: 0.80
+    i_ptm_min: 0.50
+    rmsd_max: 2.0
+
+  # These filters were added after the original runs.
+  geometry:
+    single_helix_end_to_end_min: 0.85
+    rg_ratio_max: 1.25
+    rg_ratio_min: 0.80
+    target_contacts_min: 45             # Compare contacts within a run only.
+
+  sequence:
+    length_min: 55
+    length_max: 85
+    # Retrospective cutoff in bits.
+    entropy_min_bits: 3.20
+
+  ortholog:
+    gate_on_mouse: false
+    mouse_pae_ratio_max: 1.20      # Only used when gate_on_mouse is true.
+
+selection:
+  # Rank the full pool regardless of pass status.
+  rule: "rank by (i_pae asc, i_ptm desc, rmsd asc), drop duplicate sequences, take top 20"
+  fixed: "before any results existed"
+  n_submissions: 20
+  post_hoc_filtering: none
+  pool_all_runs: true
+  diversity_cap_per_backbone: 2
+  diversity_cap_used: false
+
+power:
+  smallest_detectable_rate: 0.001
+  # Sequences from the same backbone are correlated.
+  bound_on_40_backbones: 0.075
+  bound_on_160_sequences: 0.019
+  probability_of_zero_at_target_rate: 0.85
+  designs_needed_at_target_rate: 3000
+  positive_control_run: false
+
+geometry_metrics:
+  end_to_end_ratio: "primary decision variable; rod ~0.95, bundle 0.2-0.3"
+  helical_segments: "confirmation; runs of the i->i+4 pattern, >= 4 residues, >= 2 apart"
+  rg_ratio: "observed Rg over 2.2 * N^0.38"
+  helix_fraction: "reported only, NOT a decision variable"
+  sequence_entropy: "Shannon entropy over composition; natural globular ~4.1 bits"
+  target_contacts: "within-run comparisons only; cross-run is a surface-area artifact"
+
+results_summary:
+  designs_total: 160
+  backbones_total: 40
+  unique_sequences: 160
+  meeting_pass_bar: 0
+  thresholds_relaxed: false
+  best_i_pae: 15.99
+  best_i_ptm: 0.520
+  best_rmsd: 1.60
+  median_i_pae_run2: 27.40
+  median_i_pae_run3: 27.04
+  entropy_bits_by_run: {run1: 2.41, run2: 2.43, run3: 2.76}
+  submission_composition: {run3: 11, run1: 6, run2: 3, distinct_backbones: 12}
+  prior: "zero is the expected result at this budget on this target"
+
+out_of_scope:
+  ph_selectivity: >
+    the challenge's first-ranked criterion, and not addressed. No predictor
+    available takes pH as input or models protonation states, so a switch
+    could be designed but never selected for. Histidine biasing at the
+    sequence-design stage was considered and rejected as an unvalidated
+    proxy. Separately, the chosen hotspots are the wrong side of the groove
+    for one: charge-repulsion switching needs a positive charge on the
+    target, and the 32-group carries R31/R32 while the 86-group has no
+    concentrated positive patch.
+  receptor_agonism: "a different challenge; no validated computational proxy identified"
+  affinity_prediction: >
+    not attempted. The prior competition round found no significant
+    correlation between measured KD and any in-silico metric.
+
+reporting:
+  funnel_path: results/funnel.md
+  shortlist_path: results/shortlist.csv
+  shortlist_size: 20
+  # Sequence hashes allow deduplication.
+  include_sequences: false
